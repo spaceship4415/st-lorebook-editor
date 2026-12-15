@@ -2,7 +2,8 @@
 
 import { ctx, escapeHtml as esc, entriesOf, stateOf, positionValue, filterPeople, keyKind, defaultOf, POSITIONS } from './data.js';
 import { icon, avatar, toggle, options } from './view.js';
-import { filterSheet } from './sheets.js';
+import { filterSheet, globalSheet } from './sheets.js';
+import { getGlobal } from './global.js';
 import { splitKeywordsAndRegexes } from '../../../../world-info.js';
 import { getTokenCountAsync } from '../../../../tokenizers.js';
 
@@ -11,11 +12,15 @@ const STATES = [['normal', '키워드'], ['constant', '상시'], ['vectorized', 
 const LOGIC = [['0', '하나라도 있으면'], ['3', '모두 있으면'], ['1', '하나라도 없으면'], ['2', '모두 없으면']];
 const TRIGGERS = [['normal', '일반'], ['continue', '이어쓰기'], ['impersonate', '대필'], ['swipe', '스와이프'], ['regenerate', '재생성'], ['quiet', '백그라운드']];
 const TRI = [['null', '전역 설정 따름'], ['true', '예'], ['false', '아니요']];
+/** '전역 설정 따름' 에 지금 전역 값을 붙인다 */
+const tri = (id, on, off) => [['null', `전역 설정 따름 (지금: ${getGlobal(id) ? on : off})`], ...TRI.slice(1)];
 const SOURCES = [['matchPersonaDescription', '페르소나 설명'], ['matchCharacterDescription', '캐릭터 설명'], ['matchCharacterPersonality', '캐릭터 성격'], ['matchCharacterDepthPrompt', '캐릭터 노트'], ['matchScenario', '시나리오'], ['matchCreatorNotes', '제작자 노트']];
 
 const ADVANCED_FIELDS = ['excludeRecursion', 'preventRecursion', 'delayUntilRecursion', 'ignoreBudget', 'group', 'groupOverride', 'groupWeight', 'useGroupScoring', 'sticky', 'cooldown', 'delay', 'triggers', 'automationId', ...SOURCES.map(s => s[0])];
 
 const COPY_LABEL = `${icon('fa-copy')}복사`;
+
+const GLOBAL_BUTTON = `<button type="button" class="lbed-secondary lbed-global" data-global>${icon('fa-globe')}전역 설정 보기</button>`;
 
 const listOf = value => Array.isArray(value) ? value : [];
 
@@ -103,6 +108,16 @@ function characterFilter(entry) {
         </div>`;
 }
 
+const outletMacro = entry => entry.outletName?.trim() ? `{{outlet::${entry.outletName.trim()}}}` : '';
+const outletHint = entry => outletMacro(entry) ? `프리셋에 ${outletMacro(entry)} 를 넣은 자리에 나와요.` : '이름을 정하면 프리셋에 넣을 문구를 복사할 수 있어요.';
+
+const outletBox = entry => `
+    <div class="lbed-field">
+        <span>아웃렛 이름<button type="button" class="lbed-copy" data-copy="outlet">${COPY_LABEL}</button></span>
+        ${text('outletName', entry.outletName, '예: 인물정보', 'list="lbed-outletName-list" aria-label="아웃렛 이름"')}
+        <small data-outlet-hint>${esc(outletHint(entry))}</small>
+    </div>`;
+
 // ---------- 탭 ----------
 
 const VIEWS = {
@@ -116,14 +131,15 @@ const VIEWS = {
         ${field('확률', number('probability', entry.probability ?? 100, { max: 100, empty: 'keep' }), '%')}
         ${keyBox('keysecondary', entry, '보조 키워드')}
         ${field('보조 키워드 조건', select('selectiveLogic', LOGIC, entry.selectiveLogic ?? 0, 'integer'))}
-        ${field('스캔 깊이', number('scanDepth', entry.scanDepth, { max: 1000, placeholder: '전역 설정 따름' }), '최근 메시지 수')}
-        ${field('대소문자 구분', select('caseSensitive', TRI, entry.caseSensitive ?? null, 'tri'))}
-        ${field('단어 전체 일치', select('matchWholeWords', TRI, entry.matchWholeWords ?? null, 'tri'))}`,
+        ${field('스캔 깊이', number('scanDepth', entry.scanDepth, { max: 1000, placeholder: `전역 설정 따름 (지금: ${getGlobal('world_info_depth')})` }), '최근 메시지 수')}
+        ${field('대소문자 구분', select('caseSensitive', tri('world_info_case_sensitive', '구분함', '구분 안 함'), entry.caseSensitive ?? null, 'tri'))}
+        ${field('단어 전체 일치', select('matchWholeWords', tri('world_info_match_whole_words', '켜짐', '꺼짐'), entry.matchWholeWords ?? null, 'tri'))}
+        ${GLOBAL_BUTTON}`,
 
     insert: (entry, data) => `
         ${field('위치', select('position', POSITIONS.map(([id, label]) => [id, label]), positionValue(entry), 'position'))}
         ${entry.position === 4 ? field('깊이', number('depth', entry.depth ?? 4, { max: 10000, empty: 'keep' }), '0이 가장 최근') : ''}
-        ${entry.position === 7 ? field('아웃렛 이름', text('outletName', entry.outletName, '프리셋의 {{outlet::이름}}', 'list="lbed-outletName-list"')) + suggest('outletName', entriesOf(data).map(e => e.outletName)) : ''}
+        ${entry.position === 7 ? outletBox(entry) + suggest('outletName', entriesOf(data).map(e => e.outletName)) : ''}
         ${field('순서', number('order', entry.order ?? 100, { min: -999999, empty: 'keep' }), '클수록 우선')}`,
 
     advanced: (entry, data) => `
@@ -145,7 +161,8 @@ const VIEWS = {
         ${suggest('group', entriesOf(data).flatMap(e => String(e.group ?? '').split(/,\s*/)))}
         ${field('그룹 가중치', number('groupWeight', entry.groupWeight ?? 100, { min: 1, empty: 'keep' }))}
         ${check('groupOverride', entry, '그룹에서 우선')}
-        ${field('그룹 점수 사용', select('useGroupScoring', TRI, entry.useGroupScoring ?? null, 'tri'))}
+        ${field('그룹 점수 사용', select('useGroupScoring', tri('world_info_use_group_scoring', '켜짐', '꺼짐'), entry.useGroupScoring ?? null, 'tri'))}
+        ${GLOBAL_BUTTON}
         <h4>사용 조건</h4>
         ${characterFilter(entry)}
         <div class="lbed-field"><span>생성 종류<small>안 고르면 전부</small></span><div class="lbed-keys">${TRIGGERS.map(([id, label]) => `<button type="button" class="lbed-chip" data-trigger="${id}" aria-pressed="${listOf(entry.triggers).includes(id)}">${label}</button>`).join('')}</div></div>
@@ -208,9 +225,12 @@ async function copy(value, pane) {
     return done;
 }
 
-async function copyContent(button, entry, pane) {
-    if (!entry.content) return void toastr.info('복사할 내용이 없어요.');
-    if (!await copy(entry.content, pane)) return void toastr.error('복사하지 못했습니다. 내용을 길게 눌러 직접 복사해 주세요.');
+/** 내용 칸의 복사는 본문을, 아웃렛 칸의 복사는 프리셋에 넣을 {{outlet::이름}} 을 복사한다 */
+async function copyFrom(button, entry, pane) {
+    const outlet = button.dataset.copy === 'outlet';
+    const value = outlet ? outletMacro(entry) : entry.content;
+    if (!value) return void toastr.info(outlet ? '아웃렛 이름을 먼저 적어 주세요.' : '복사할 내용이 없어요.');
+    if (!await copy(value, pane)) return void toastr.error('복사하지 못했습니다. 길게 눌러 직접 복사해 주세요.');
     button.innerHTML = `${icon('fa-check')}복사됨`;
     setTimeout(() => button.innerHTML = COPY_LABEL, 1500);
 }
@@ -301,6 +321,7 @@ export function bindEditor(pane, { S, entry: current, onEdit }) {
         if (name === 'probability') onEdit(entry, 'useProbability', true);
         onEdit(entry, name, value);
         if (name === 'content') countTokens(pane, entry, 500);
+        if (name === 'outletName') pane.querySelector('[data-outlet-hint]').textContent = outletHint(entry);
         if (el.dataset.type === 'recursion') redraw();
         else if (S.tab === 'advanced') drawTabs(pane, S.tab, entry);
     });
@@ -311,6 +332,10 @@ export function bindEditor(pane, { S, entry: current, onEdit }) {
             // 범위를 벗어나거나 비운 칸은 실제 저장된 값으로 되돌려 보여 준다
             const saved = current()?.[el.dataset.field];
             el.value = saved === true ? 1 : saved ?? '';
+        } else if (el.dataset.field === 'outletName' && el.value !== el.value.trim()) {
+            // 매크로는 이름의 앞뒤 공백을 떼고 찾으므로, 공백이 남으면 영영 안 맞는다
+            el.value = el.value.trim();
+            onEdit(current(), 'outletName', el.value);
         } else if ('filterExclude' in el.dataset) {
             setFilter(f => f.isExclude = el.checked);
         }
@@ -336,7 +361,8 @@ export function bindEditor(pane, { S, entry: current, onEdit }) {
     pane.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
-        if ('copy' in button.dataset) return void copyContent(button, current(), pane);
+        if ('global' in button.dataset) return void globalSheet();
+        if ('copy' in button.dataset) return void copyFrom(button, current(), pane);
         const { keyRemove, keyEdit, index, trigger, filterRemove } = button.dataset;
         const entry = current();
         if (keyRemove) {

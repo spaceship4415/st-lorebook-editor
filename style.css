@@ -889,6 +889,36 @@ dialog.lbed[open] {
     margin: 10px 14px 0;
 }
 
+/* 이름이 길어도 칸을 넘치지 않게 */
+[data-outlet-hint] {
+    overflow-wrap: anywhere;
+}
+
+/* 로어북 전역 설정 */
+.lbed-globals {
+    display: grid;
+    gap: 8px;
+    padding: 0 14px;
+}
+
+.lbed-globals h4 {
+    padding: 10px 0 0;
+}
+
+.lbed .lbed-globals .lbed-input {
+    flex: none;
+    width: 84px;
+}
+
+.lbed .lbed-globals select.lbed-input {
+    width: 168px;
+}
+
+.lbed .lbed-global {
+    align-self: flex-start;
+    justify-self: start;
+}
+
 /* 캐릭터·태그 고르기 */
 .lbed-pick-head {
     position: sticky;

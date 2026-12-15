@@ -7,10 +7,11 @@ import {
 } from './data.js';
 import { settings, saveSettings } from './settings.js';
 import { openNative } from './drawer.js';
-import { icon, avatar, mark, menuItem } from './view.js';
+import { GLOBAL_FIELDS, getGlobal, setGlobalValue } from './global.js';
+import { icon, avatar, mark, menuItem, options, toggle } from './view.js';
 import {
     S, $q, root, saver, changed, openSheet, closeSheet, openBook, closeBook, openEntry, leaveEntry,
-    renderBooks, renderEntries, removeEntries, entryNode, nextIndex, closeEditor,
+    renderBooks, renderEntries, removeEntries, entryNode, nextIndex, closeEditor, drawEditor,
 } from './ui.js';
 import { duplicateWorldInfoEntry, deleteWIOriginalDataValue, getFreeWorldEntryUid, loadWorldInfo, saveWorldInfo } from '../../../../world-info.js';
 
@@ -19,8 +20,10 @@ import { duplicateWorldInfoEntry, deleteWIOriginalDataValue, getFreeWorldEntryUi
 export function settingsSheet() {
     const { openFromTab } = settings();
     openSheet('설정', `
+        ${menuItem('global', 'fa-globe', '로어북 전역 설정', { note: '스캔 깊이, 토큰 한도, 재귀, 대소문자 구분' })}
         ${menuItem('tab', 'fa-book-atlas', '로어북 탭에서 바로 열기', { on: !!openFromTab, note: openFromTab ? '켜짐 · 위쪽 로어북 탭을 누르면 편집기가 열려요' : '꺼짐 · 위쪽 로어북 탭을 누르면 기본 화면이 열려요' })}
-        ${menuItem('native', 'fa-sliders', '기본 로어북 화면 열기', { note: '스캔 깊이, 토큰 예산 같은 전역 설정' })}`, async id => {
+        ${menuItem('native', 'fa-sliders', '기본 로어북 화면 열기', { note: 'SillyTavern 의 원래 화면' })}`, async id => {
+        if (id === 'global') return globalSheet();
         if (id === 'native') {
             if (await closeEditor()) openNative();
             return;
@@ -28,6 +31,35 @@ export function settingsSheet() {
         settings().openFromTab = !openFromTab;
         saveSettings();
         settingsSheet();
+    });
+}
+
+/** ST 의 로어북 전역 설정. 모든 로어북과 '전역 설정 따름' 인 엔트리에 적용된다 */
+export function globalSheet() {
+    const control = f => {
+        if (f.items) return `<select class="lbed-input" data-global-id="${f.id}" aria-label="${f.label}">${options(f.items, getGlobal(f.id))}</select>`;
+        if (f.max === undefined) return toggle(`data-global-id="${f.id}"`, getGlobal(f.id), f.label);
+        return `<input type="number" inputmode="numeric" class="lbed-input lbed-number" data-global-id="${f.id}" min="${f.min}" max="${f.max}" value="${getGlobal(f.id)}" aria-label="${f.label}">`;
+    };
+    openSheet('로어북 전역 설정', `
+        <p class="lbed-note">모든 로어북에 적용돼요. 엔트리에서 따로 정한 값이 있으면 그 값이 먼저예요.</p>
+        <div class="lbed-globals">${GLOBAL_FIELDS.map(f => f.title ? `<h4>${f.title}</h4>`
+        : `<div class="lbed-check"><span>${f.label}${f.note ? `<small>${f.note}</small>` : ''}</span>${control(f)}</div>`).join('')}</div>`);
+    const box = $q('.lbed-globals');
+    box.addEventListener('change', event => {
+        const el = event.target;
+        const f = GLOBAL_FIELDS.find(x => x.id === el.dataset.globalId);
+        if (!f) return;
+        if (el.type === 'checkbox') setGlobalValue(f.id, el.checked);
+        else if (f.items) setGlobalValue(f.id, el.value);
+        else if (el.value.trim() !== '') setGlobalValue(f.id, Math.min(f.max, Math.max(f.min, Math.round(Number(el.value)))));
+        // ST 가 다른 칸까지 바꾸기도 하므로(최소 발동 수 ↔ 최대 재귀 단계) 전부 실제 값으로 맞춘다
+        for (const other of box.querySelectorAll('[data-global-id]')) {
+            const value = getGlobal(other.dataset.globalId);
+            if (other.type === 'checkbox') other.checked = value;
+            else other.value = value;
+        }
+        drawEditor();
     });
 }
 
