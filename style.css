@@ -1,0 +1,1055 @@
+/*
+ * 모바일 우선: 기본 규칙은 갤럭시 S25(360px) 세로 화면 기준이고, 넓은 화면은 맨 아래 미디어 쿼리에서만 보정한다.
+ * 버튼은 작게(30~34px) 그리고, 손가락이 닿는 영역만 투명한 ::after 로 44px 안팎까지 넓힌다.
+ * 색은 src/theme.js 가 지금 테마에서 뽑아 넣는 --lbed-fg / --lbed-bg / --lbed-accent 에서만 만든다.
+ */
+
+dialog.lbed {
+    --lbed-dim: color-mix(in srgb, var(--lbed-fg) 68%, var(--lbed-bg));
+    --lbed-line: color-mix(in srgb, var(--lbed-fg) 16%, transparent);
+    --lbed-fill: color-mix(in srgb, var(--lbed-fg) 8%, transparent);
+    --lbed-soft: color-mix(in srgb, var(--lbed-accent) 18%, transparent);
+    --lbed-danger: color-mix(in srgb, #e5484d 72%, var(--lbed-fg));
+    --lbed-caution: color-mix(in srgb, #d98a1f 72%, var(--lbed-fg));
+
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    width: 100dvw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: none;
+    overflow: hidden;
+    color: var(--lbed-fg);
+    background: var(--lbed-bg);
+    font-size: var(--mainFontSize, 15px);
+    line-height: 1.4;
+    text-align: left;
+    text-shadow: none;
+    outline: none;
+}
+
+dialog.lbed[open] {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.lbed::backdrop {
+    background: rgb(0 0 0 / 50%);
+}
+
+.lbed *,
+.lbed *::before,
+.lbed *::after {
+    box-sizing: border-box;
+}
+
+.lbed [hidden] {
+    display: none !important;
+}
+
+.lbed :is(h3, h4, p) {
+    margin: 0;
+}
+
+.lbed :is(button, select, input, textarea) {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    text-shadow: none;
+}
+
+.lbed button {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lbed :is(button, select, input, textarea, label:has(input)):focus-visible {
+    outline: 2px solid var(--lbed-accent);
+    outline-offset: -1px;
+}
+
+.lbed small {
+    font-size: 0.82em;
+    color: var(--lbed-dim);
+}
+
+.lbed mark {
+    color: inherit;
+    background: color-mix(in srgb, var(--lbed-accent) 35%, transparent);
+    border-radius: 2px;
+}
+
+/* ── 칸 ── */
+.lbed-pane {
+    grid-area: 1 / 1;
+    display: none;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    outline: none;
+}
+
+.lbed[data-view="books"] .lbed-books,
+.lbed[data-view="entries"] .lbed-entries,
+.lbed[data-view="edit"] .lbed-edit {
+    display: flex;
+}
+
+.lbed-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 0 12px;
+}
+
+.lbed-head h3 {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.08em;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lbed-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+.lbed-scroll h4,
+.lbed-sheet h4 {
+    padding: 12px 14px 4px;
+    font-size: 0.82em;
+    font-weight: 600;
+    color: var(--lbed-dim);
+}
+
+.lbed-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 50px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--lbed-line);
+}
+
+.lbed-blank {
+    display: none;
+}
+
+.lbed .lbed-close {
+    display: none;
+}
+
+.lbed-note,
+.lbed-empty {
+    padding: 8px 14px;
+    font-size: 0.85em;
+    color: var(--lbed-dim);
+}
+
+.lbed-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 44px 20px;
+    text-align: center;
+}
+
+/* ── 작은 버튼 ── */
+.lbed :is(.lbed-ib, .lbed-chip, .lbed-primary, .lbed-secondary, .lbed-link, .lbed-save, .lbed-toggle, .lbed-key-x, .lbed-copy) {
+    position: relative;
+}
+
+.lbed :is(.lbed-ib, .lbed-chip, .lbed-primary, .lbed-secondary, .lbed-link, .lbed-save, .lbed-toggle, .lbed-copy)::after {
+    content: '';
+    position: absolute;
+    inset: -7px -5px;
+}
+
+.lbed-ib {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+
+.lbed .lbed-ib {
+    color: var(--lbed-dim);
+}
+
+.lbed .lbed-ib[aria-pressed="true"] {
+    color: var(--lbed-accent);
+}
+
+.lbed .lbed-ib[aria-pressed="false"] {
+    opacity: 0.45;
+}
+
+.lbed .lbed-ib:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.lbed .lbed-link {
+    padding: 4px 6px;
+    color: var(--lbed-accent);
+}
+
+.lbed :is(.lbed-primary, .lbed-secondary) {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    max-width: 100%;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 0.92em;
+    cursor: pointer;
+}
+
+.lbed .lbed-primary {
+    color: var(--lbed-on-accent);
+    background: var(--lbed-accent);
+}
+
+.lbed .lbed-secondary {
+    background: var(--lbed-fill);
+}
+
+.lbed-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    /* 넓힌 터치 영역이 잘리지 않게 위아래 여백을 준다 */
+    margin: -7px -12px;
+    padding: 7px 12px;
+    scrollbar-width: none;
+    touch-action: pan-x;
+}
+
+.lbed .lbed-chip {
+    flex: none;
+    min-height: 28px;
+    padding: 3px 11px;
+    border-radius: 14px;
+    font-size: 0.85em;
+    white-space: nowrap;
+    background: var(--lbed-fill);
+}
+
+.lbed .lbed-chip[aria-pressed="true"] {
+    color: var(--lbed-fg);
+    background: var(--lbed-soft);
+    box-shadow: inset 0 0 0 1px var(--lbed-accent);
+}
+
+.lbed-toggle {
+    flex: none;
+    display: inline-flex;
+    margin: 0;
+    cursor: pointer;
+}
+
+.lbed-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+.lbed-toggle span {
+    display: block;
+    width: 32px;
+    height: 18px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--lbed-fg) 28%, transparent);
+    transition: background-color 0.15s;
+}
+
+.lbed-toggle span::before {
+    content: '';
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin: 2px;
+    border-radius: 50%;
+    background: var(--lbed-bg);
+    transition: translate 0.15s;
+}
+
+.lbed-toggle input:checked + span {
+    background: var(--lbed-accent);
+}
+
+.lbed-toggle input:checked + span::before {
+    translate: 14px;
+}
+
+/* ── 입력칸 ── */
+.lbed .lbed-input,
+.lbed .lbed-sort {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid var(--lbed-line);
+    border-radius: 8px;
+    background: var(--lbed-fill);
+    /* 포커스 때 화면이 확대되지 않게 16px */
+    font-size: 16px;
+}
+
+.lbed select:is(.lbed-input, .lbed-sort) {
+    appearance: none;
+    padding-right: 26px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--lbed-dim) 50%),
+        linear-gradient(-45deg, transparent 50%, var(--lbed-dim) 50%);
+    background-position: right 14px center, right 9px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+}
+
+.lbed .lbed-sort {
+    width: auto;
+    max-width: 50%;
+    height: 32px;
+    padding: 2px 8px;
+    font-size: 0.88em;
+}
+
+.lbed :is(.lbed-input, .lbed-sort) :is(option, optgroup) {
+    color: var(--lbed-fg);
+    background: var(--lbed-bg);
+}
+
+.lbed .lbed-input::placeholder {
+    color: var(--lbed-dim);
+    opacity: 1;
+    font-size: 0.9em;
+}
+
+.lbed-tools {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 0 12px 9px;
+    border-bottom: 1px solid var(--lbed-line);
+}
+
+.lbed-search {
+    position: relative;
+}
+
+.lbed-search i {
+    position: absolute;
+    top: 50%;
+    left: 11px;
+    translate: 0 -50%;
+    font-size: 13px;
+    color: var(--lbed-dim);
+    pointer-events: none;
+}
+
+.lbed .lbed-search .lbed-input {
+    padding-left: 32px;
+}
+
+/* ── 목록 줄 ── */
+.lbed-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 8px;
+    border-bottom: 1px solid var(--lbed-line);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 54px;
+}
+
+.lbed-row-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.lbed .lbed-row-main {
+    padding: 7px 0 7px 14px;
+}
+
+/* 엔트리 줄은 켜기/끄기가 맨 왼쪽에 온다 */
+.lbed-row > .lbed-toggle {
+    margin-left: 12px;
+}
+
+.lbed .lbed-toggle + .lbed-row-main {
+    padding-left: 2px;
+}
+
+.lbed-toggle + .lbed-row-main .lbed-lead {
+    width: 10px;
+}
+
+.lbed-row:active,
+.lbed-menu:active {
+    background: var(--lbed-fill);
+}
+
+.lbed-row[data-picked] {
+    background: var(--lbed-soft);
+}
+
+.lbed-lead {
+    flex: none;
+    width: 18px;
+    text-align: center;
+    color: var(--lbed-dim);
+}
+
+.lbed-box {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border: 1.5px solid var(--lbed-dim);
+    border-radius: 3px;
+    vertical-align: middle;
+}
+
+.lbed .lbed-accent {
+    color: var(--lbed-accent);
+}
+
+.lbed-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.lbed-text > * {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lbed-text b {
+    font-weight: 600;
+}
+
+.lbed .lbed-hit {
+    width: 100%;
+    padding: 8px 14px;
+    text-align: left;
+}
+
+/* 상태 점은 ST 의 파란 원(상시)·초록 원(키워드)·사슬(벡터) 색을 따른다 */
+.lbed-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #4caf50;
+}
+
+[data-state="constant"] .lbed-dot {
+    background: #3b8eea;
+}
+
+[data-state="vectorized"] .lbed-dot {
+    background: #a77bdc;
+}
+
+:is(.lbed-entry, .lbed-mode)[data-off] .lbed-dot {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--lbed-dim);
+}
+
+.lbed-entry[data-off] .lbed-text b {
+    color: var(--lbed-dim);
+    font-weight: 400;
+}
+
+.lbed .lbed-warn {
+    color: var(--lbed-caution);
+}
+
+.lbed .lbed-danger {
+    color: var(--lbed-danger);
+}
+
+/* 여러 개 선택했을 때 아래 막대 */
+.lbed-actions {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lbed-actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 42px;
+}
+
+.lbed-actions span {
+    font-size: 0.78em;
+    white-space: nowrap;
+}
+
+/* ── 편집 ── */
+.lbed-tabs {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--lbed-line);
+}
+
+.lbed-tabs button {
+    min-height: 38px;
+    border-bottom: 2px solid transparent;
+    font-size: 0.92em;
+}
+
+.lbed .lbed-tabs button {
+    color: var(--lbed-dim);
+    border-bottom: 2px solid transparent;
+}
+
+.lbed .lbed-tabs button[aria-current] {
+    color: var(--lbed-fg);
+    border-bottom-color: var(--lbed-accent);
+}
+
+.lbed-tabs small {
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--lbed-soft);
+}
+
+.lbed-edit .lbed-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+.lbed-edit .lbed-scroll > * {
+    flex-shrink: 0;
+}
+
+.lbed-edit .lbed-scroll h4 {
+    padding: 8px 0 0;
+}
+
+.lbed-edit .lbed-note {
+    padding: 0;
+}
+
+.lbed-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+}
+
+.lbed-field > span:first-child {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.88em;
+    color: var(--lbed-dim);
+}
+
+/* '내용 · 토큰 수 ······ 복사' */
+.lbed-tokens {
+    flex: 1;
+}
+
+.lbed .lbed-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 2px 9px;
+    border-radius: 7px;
+    color: var(--lbed-fg);
+    background: var(--lbed-fill);
+}
+
+.lbed-edit .lbed-scroll > .lbed-grow {
+    flex: 1 0 190px;
+}
+
+.lbed .lbed-grow textarea {
+    flex: 1;
+    height: auto;
+    min-height: 160px;
+    padding: 9px 10px;
+    line-height: 1.55;
+    resize: none;
+}
+
+.lbed-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.lbed-keys:empty,
+[data-key-warn]:empty,
+.lbed-error:empty {
+    display: none;
+}
+
+.lbed-key {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 30px;
+    padding-left: 10px;
+    border-radius: 8px;
+    font-size: 0.92em;
+    background: var(--lbed-fill);
+}
+
+.lbed-key > :first-child {
+    min-width: 0;
+    min-height: 30px;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.lbed-key > span:first-child {
+    line-height: 30px;
+}
+
+.lbed-key[data-kind="regex"] {
+    font-family: var(--monoFontFamily, monospace);
+    box-shadow: inset 0 0 0 1px var(--lbed-accent);
+}
+
+.lbed-key[data-kind="broken"] {
+    box-shadow: inset 0 0 0 1px var(--lbed-caution);
+}
+
+.lbed-key em {
+    margin-right: 6px;
+    font-style: normal;
+    color: var(--lbed-accent);
+}
+
+.lbed-key[data-kind="broken"] i.fa-triangle-exclamation {
+    margin-right: 6px;
+    color: var(--lbed-caution);
+}
+
+.lbed .lbed-key-x {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    font-size: 0.85em;
+    color: var(--lbed-dim);
+}
+
+.lbed-key-x::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+}
+
+.lbed-key-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.lbed-check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 34px;
+}
+
+.lbed-check > span small {
+    display: block;
+}
+
+.lbed-trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.lbed-segment {
+    display: flex;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--lbed-fill);
+}
+
+.lbed-segment label {
+    position: relative;
+    flex: 1;
+    margin: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.lbed-segment input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+}
+
+.lbed-segment span {
+    display: block;
+    padding: 5px 4px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 0.9em;
+}
+
+.lbed-segment .lbed-dot {
+    margin-right: 6px;
+}
+
+.lbed-segment input:checked + span {
+    background: var(--lbed-bg);
+    box-shadow: inset 0 0 0 1px var(--lbed-accent);
+}
+
+.lbed-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85em;
+    color: var(--lbed-dim);
+}
+
+.lbed .lbed-save {
+    color: inherit;
+    cursor: default;
+}
+
+.lbed .lbed-save[data-state="error"] {
+    color: var(--lbed-danger);
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* ── 시트 ── */
+.lbed-sheet-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgb(0 0 0 / 45%);
+}
+
+.lbed-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 460px;
+    max-height: 88%;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 1px solid var(--lbed-line);
+    border-radius: 14px 14px 0 0;
+    background: var(--lbed-bg);
+}
+
+.lbed-sheet .lbed-head {
+    border-bottom: 1px solid var(--lbed-line);
+}
+
+.lbed-sheet-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 10px;
+    touch-action: pan-y;
+}
+
+.lbed-menu {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lbed .lbed-menu {
+    padding: 5px 16px;
+}
+
+.lbed-menu > i:first-child {
+    flex: none;
+    width: 18px;
+    text-align: center;
+}
+
+.lbed-menu > i:last-child:not(:first-child) {
+    color: var(--lbed-accent);
+}
+
+.lbed-menu > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lbed-menu small {
+    display: block;
+}
+
+.lbed .lbed-menu input[type="radio"] {
+    flex: none;
+    appearance: auto;
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--lbed-accent);
+}
+
+.lbed .lbed-menu input[type="radio"]::before,
+.lbed .lbed-menu input[type="radio"]::after {
+    content: none;
+}
+
+.lbed-form {
+    margin: 0;
+}
+
+.lbed-form .lbed-field {
+    padding: 12px 16px 0;
+}
+
+.lbed-error {
+    padding: 6px 16px 0;
+    font-size: 0.88em;
+    color: var(--lbed-danger);
+}
+
+.lbed-buttons {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px 4px;
+}
+
+.lbed-sheet-body > .lbed-segment,
+.lbed .lbed-sheet-body > .lbed-input {
+    width: calc(100% - 28px);
+    margin: 10px 14px 0;
+}
+
+/* ── 되돌리기 ── */
+.lbed-undo {
+    position: absolute;
+    right: 12px;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    max-width: 420px;
+    min-height: 42px;
+    margin: 0 auto;
+    padding: 4px 14px;
+    border-radius: 10px;
+    color: var(--lbed-bg);
+    background: var(--lbed-fg);
+}
+
+.lbed-undo span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lbed .lbed-undo button {
+    flex: none;
+    min-height: 40px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+/* 키보드가 올라와 낮아진 화면에서는 본문 칸을 먼저 살린다 */
+@media (max-width: 699px) and (max-height: 520px) {
+    .lbed-edit:has(textarea:focus) .lbed-foot,
+    .lbed-edit:has(textarea:focus) .lbed-scroll > :not(.lbed-grow),
+    .lbed-edit:has(textarea:focus) .lbed-tabs {
+        display: none;
+    }
+}
+
+/* ── 두 칸: 태블릿, 가로로 눕힌 휴대폰 ── */
+@media (min-width: 700px) {
+    dialog.lbed[open] {
+        grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr);
+    }
+
+    .lbed-pane + .lbed-pane {
+        border-left: 1px solid var(--lbed-line);
+    }
+
+    .lbed[data-view] .lbed-entries {
+        display: flex;
+        grid-column: 1;
+    }
+
+    .lbed[data-view="books"] .lbed-entries,
+    .lbed[data-view] .lbed-edit {
+        grid-column: 2;
+    }
+
+    .lbed:not([data-view="books"]) .lbed-edit {
+        display: flex;
+    }
+
+    .lbed-pane[data-empty] > :not(.lbed-blank) {
+        display: none;
+    }
+
+    .lbed-pane[data-empty] > .lbed-blank {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: var(--lbed-dim);
+    }
+
+    .lbed-blank i {
+        font-size: 24px;
+    }
+
+    .lbed-row[data-current] {
+        background: var(--lbed-soft);
+    }
+
+    .lbed-edit [data-act="back"] {
+        display: none;
+    }
+
+    .lbed-sheet-wrap {
+        align-items: center;
+    }
+
+    .lbed-sheet {
+        border-radius: 14px;
+    }
+}
+
+/* ── 세 칸: 데스크톱 ── */
+@media (min-width: 1100px) {
+    dialog.lbed[open] {
+        grid-template-columns: 290px 360px minmax(0, 1fr);
+    }
+
+    .lbed[data-view] .lbed-pane {
+        display: flex;
+    }
+
+    .lbed[data-view] .lbed-entries {
+        grid-column: 2;
+    }
+
+    .lbed[data-view] .lbed-edit {
+        grid-column: 3;
+    }
+
+    .lbed-entries [data-act="back"],
+    .lbed-books [data-act="close"] {
+        display: none;
+    }
+
+    /* 세 칸일 때는 닫기를 창 오른쪽 위에 둔다 */
+    .lbed .lbed-close {
+        position: absolute;
+        top: 7px;
+        right: 12px;
+        display: inline-flex;
+    }
+
+    .lbed-edit .lbed-head {
+        padding-right: 56px;
+    }
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+    dialog.lbed {
+        width: min(1400px, 95dvw);
+        height: min(920px, 92dvh);
+        margin: auto;
+        border: 1px solid var(--lbed-line);
+        border-radius: 12px;
+    }
+}
+
+@media (hover: hover) {
+    .lbed-row:hover:not([data-picked], [data-current]),
+    .lbed-menu:hover,
+    .lbed .lbed-ib:hover:not(:disabled),
+    .lbed .lbed-secondary:hover {
+        background: var(--lbed-fill);
+    }
+
+    .lbed .lbed-ib[aria-pressed="false"]:hover {
+        opacity: 1;
+    }
+
+    .lbed .lbed-primary:hover {
+        filter: brightness(1.08);
+    }
+}
