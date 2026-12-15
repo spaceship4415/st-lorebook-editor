@@ -889,6 +889,60 @@ dialog.lbed[open] {
     margin: 10px 14px 0;
 }
 
+/* 캐릭터·태그 고르기 */
+.lbed-pick-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    gap: 8px;
+    padding: 10px 14px 8px;
+    background: var(--lbed-bg);
+}
+
+/* 검색으로 줄 수가 바뀌어도 시트 높이가 출렁이지 않게 */
+.lbed-pick {
+    min-height: 55dvh;
+}
+
+.lbed-pick small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lbed-avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    object-fit: cover;
+    object-position: top;
+    color: var(--lbed-dim);
+    background: var(--lbed-fill);
+}
+
+.lbed-key .lbed-avatar {
+    width: 22px;
+    height: 22px;
+    margin: 0 6px 0 -4px;
+    border-radius: 6px;
+    vertical-align: middle;
+}
+
+.lbed-tag {
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.75em;
+    font-style: normal;
+    white-space: nowrap;
+    color: var(--lbed-dim);
+    background: var(--lbed-fill);
+}
+
 /* ── 되돌리기 ── */
 .lbed-undo {
     position: absolute;

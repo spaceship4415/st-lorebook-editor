@@ -356,3 +356,23 @@ export function sortEntries(list, sort) {
 }
 
 export const defaultOf = field => newWorldInfoEntryTemplate[field];
+
+// ---------- 캐릭터·태그 제한 ----------
+
+/** 제한에 고를 수 있는 캐릭터. id 는 ST 가 필터에 적는 값(확장자 뺀 카드 파일 이름), twin 은 이름이 같은 카드가 더 있는지 */
+export function filterPeople() {
+    const { characters = [], tags = [], tagMap = {} } = ctx();
+    const labels = new Map(tags.map(tag => [tag.id, tag.name]));
+    const same = new Map();
+    for (const c of characters) same.set(c.name, (same.get(c.name) ?? 0) + 1);
+    return characters.map(c => ({
+        id: getCharaFilename(null, { manualAvatarKey: c.avatar }),
+        name: c.name,
+        image: c.avatar,
+        twin: same.get(c.name) > 1,
+        creator: c.data?.creator || '',
+        version: c.data?.character_version || '',
+        tagIds: tagMap[c.avatar] ?? [],
+        tags: (tagMap[c.avatar] ?? []).map(id => labels.get(id)).filter(Boolean),
+    }));
+}

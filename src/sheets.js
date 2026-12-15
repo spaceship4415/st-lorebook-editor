@@ -2,12 +2,12 @@
 
 import {
     ctx, bookNames, escapeHtml as esc, activeLinks, allLinks, isGlobal, setGlobal, chatBook, setChatBook,
-    currentCharacter, characterLink, setCharacterExtra, checkNewName, createBook, importBook, duplicateBook,
+    currentCharacter, characterLink, setCharacterExtra, filterPeople, checkNewName, createBook, importBook, duplicateBook,
     renameBook, deleteBook, exportBooks, titleOf,
 } from './data.js';
 import { settings, saveSettings } from './settings.js';
 import { openNative } from './drawer.js';
-import { icon, menuItem } from './view.js';
+import { icon, avatar, mark, menuItem } from './view.js';
 import {
     S, $q, root, saver, changed, openSheet, closeSheet, openBook, closeBook, openEntry, leaveEntry,
     renderBooks, renderEntries, removeEntries, entryNode, nextIndex, closeEditor,
@@ -202,6 +202,78 @@ export function entryMenu(uid, { fromList = false } = {}) {
         renderEntries();
         if (fromList) entryNode(copy.uid)?.scrollIntoView({ block: 'center' });
         else openEntry(copy.uid);
+    });
+}
+
+// 캐릭터가 수백 명이어도 사진을 한꺼번에 받지 않게, 이만큼씩만 그리고 스크롤하면 잇는다
+const PICK_PAGE = 30;
+
+/** 엔트리를 쓸 캐릭터·태그 고르기. 이름이 같은 카드는 사진·파일 이름·제작자·태그로 구분한다 */
+export function filterSheet(getFilter, flip) {
+    const people = filterPeople();
+    const now = currentCharacter()?.avatar;
+    const picked = key => !!getFilter()?.[key.startsWith('c:') ? 'names' : 'tags']?.includes(key.slice(2));
+    const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+    const tags = (ctx().tags ?? []).map(tag => ({ id: tag.id, name: tag.name, users: people.filter(p => p.tagIds.includes(tag.id)) }));
+    // 지금 캐릭터와 이미 고른 것을 위로. 순서는 열 때 한 번만 정해, 누를 때마다 줄이 움직이지 않게 한다
+    const lists = {
+        c: people.map(p => ({ ...p, key: `c:${p.id}`, here: p.image === now })).sort((a, b) => b.here - a.here || picked(b.key) - picked(a.key) || byName(a, b)),
+        t: tags.map(t => ({ ...t, key: `t:${t.id}` })).sort((a, b) => picked(b.key) - picked(a.key) || b.users.length - a.users.length || byName(a, b)),
+    };
+    let kind = 'c';
+    let query = '';
+
+    const row = (key, lead, title, note) => `<button type="button" class="lbed-menu" data-menu="${esc(key)}" aria-pressed="${picked(key)}">${lead}<span>${title}<small>${note}</small></span>${picked(key) ? icon('fa-check') : ''}</button>`;
+    const rows = {
+        c: p => row(p.key, avatar(p.image), `${mark(p.name, query)}${p.here ? ' <em class="lbed-tag">지금 캐릭터</em>' : ''}${p.twin ? ' <em class="lbed-tag">같은 이름 있음</em>' : ''}`,
+            [mark(p.id, query), p.creator && mark(p.creator, query), p.version && `v${esc(p.version.replace(/^v/i, ''))}`, ...p.tags.slice(0, 3).map(t => mark(`#${t}`, query))].filter(Boolean).join(' · ')),
+        t: t => row(t.key, icon('fa-hashtag'), mark(t.name, query),
+            t.users.length ? `${t.users.length}명 · ${esc(t.users.slice(0, 3).map(p => p.name).join(', '))}${t.users.length > 3 ? ' …' : ''}` : '붙은 캐릭터 없음'),
+    };
+    const words = { c: p => [p.name, p.id, p.creator, ...p.tags.map(t => `#${t}`)], t: t => [t.name] };
+
+    let found = [];
+    let shown = 0;
+    const more = () => {
+        $q('.lbed-pick').insertAdjacentHTML('beforeend', found.slice(shown, shown + PICK_PAGE).map(rows[kind]).join(''));
+        shown += PICK_PAGE;
+    };
+    const draw = () => {
+        const wanted = query.toLowerCase();
+        found = lists[kind].filter(item => words[kind](item).some(w => String(w).toLowerCase().includes(wanted)));
+        shown = 0;
+        $q('.lbed-pick').innerHTML = found.length ? '' : `<p class="lbed-note">맞는 ${kind === 'c' ? '캐릭터가' : '태그가'} 없어요.</p>`;
+        $q('.lbed-sheet-body').scrollTop = 0;
+        more();
+    };
+    const radio = (id, label) => `<label><input type="radio" name="lbed-kind" value="${id}" ${id === kind ? 'checked' : ''}><span>${label}</span></label>`;
+
+    openSheet('캐릭터·태그 고르기', `
+        <div class="lbed-pick-head">
+            <div class="lbed-segment">${radio('c', `캐릭터 ${people.length}`)}${radio('t', `태그 ${tags.length}`)}</div>
+            <input type="search" class="lbed-input" placeholder="이름·파일 이름·제작자·#태그 검색" aria-label="캐릭터나 태그 검색" autocomplete="off" enterkeyhint="search">
+        </div>
+        <div class="lbed-targets lbed-pick"></div>`, key => {
+        flip(key);
+        // 누른 줄만 바꾼다. 목록을 다시 그리면 사진이 깜빡이고 스크롤이 튄다
+        const item = lists[key[0]].find(x => x.key === key);
+        const old = [...$q('.lbed-pick').children].find(el => el.dataset.menu === key);
+        if (old) old.outerHTML = rows[key[0]](item);
+    });
+    draw();
+    const body = $q('.lbed-sheet-body');
+    body.addEventListener('scroll', () => {
+        if (shown < found.length && body.scrollTop + body.clientHeight > body.scrollHeight - 400) more();
+    }, { passive: true });
+    const search = $q('.lbed-pick-head [type="search"]');
+    search.addEventListener('input', () => {
+        query = search.value.trim();
+        draw();
+    });
+    $q('.lbed-pick-head .lbed-segment').addEventListener('change', event => {
+        kind = event.target.value;
+        search.placeholder = kind === 'c' ? '이름·파일 이름·제작자·#태그 검색' : '태그 이름 검색';
+        draw();
     });
 }
 

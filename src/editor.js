@@ -1,10 +1,10 @@
 // 엔트리 편집 탭 4개: 내용 · 발동 · 삽입 · 고급.
 
-import { ctx, escapeHtml as esc, entriesOf, stateOf, positionValue, keyKind, defaultOf, POSITIONS } from './data.js';
-import { icon, toggle, options } from './view.js';
+import { ctx, escapeHtml as esc, entriesOf, stateOf, positionValue, filterPeople, keyKind, defaultOf, POSITIONS } from './data.js';
+import { icon, avatar, toggle, options } from './view.js';
+import { filterSheet } from './sheets.js';
 import { splitKeywordsAndRegexes } from '../../../../world-info.js';
 import { getTokenCountAsync } from '../../../../tokenizers.js';
-import { getCharaFilename } from '../../../../utils.js';
 
 const TABS = [['content', '내용'], ['trigger', '발동'], ['insert', '삽입'], ['advanced', '고급']];
 const STATES = [['normal', '키워드'], ['constant', '상시'], ['vectorized', '벡터']];
@@ -65,20 +65,41 @@ function keyBox(name, entry, label) {
         </div>`;
 }
 
+/** 지금 제한이 무슨 뜻인지. ST 는 '만' 일 때 캐릭터와 태그를 둘 다 만족해야 쓰고, '빼고' 일 때는 하나만 맞아도 뺀다 */
+function filterMeaning(names, tags, isExclude) {
+    if (!names.length && !tags.length) return '모든 캐릭터에게 사용해요.';
+    const same = new Map();
+    for (const name of names) same.set(name, (same.get(name) ?? 0) + 1);
+    const listed = [...same].slice(0, 3);
+    const others = names.length - listed.reduce((sum, [, count]) => sum + count, 0);
+    const who = listed.map(([name, count]) => count > 1 ? `${name}(${count}명)` : name).join(', ') + (others ? ` 외 ${others}명` : '');
+    const tagged = tags.length > 3 ? `고른 태그 ${tags.length}개 중 하나라도` : `${tags.map(t => `#${t}`).join(' 또는 ')} 태그가`;
+    if (isExclude) {
+        if (!tags.length) return `${who}만 빼고 모두에게 사용해요.`;
+        if (!names.length) return `${tagged} 붙은 캐릭터만 빼고 모두에게 사용해요.`;
+        return `${who}, 그리고 ${tagged} 붙은 캐릭터를 빼고 모두에게 사용해요.`;
+    }
+    if (!tags.length) return `${who}에게만 사용해요.`;
+    if (!names.length) return `${tagged} 붙은 캐릭터에게만 사용해요.`;
+    return `${who}에게만 사용해요. 단, ${tagged} 붙어 있어야 해요.`;
+}
+
 function characterFilter(entry) {
-    const c = ctx();
     const { names = [], tags = [], isExclude = false } = entry.characterFilter ?? {};
-    const people = (c.characters ?? []).map(ch => [`c:${getCharaFilename(null, { manualAvatarKey: ch.avatar })}`, ch.name]);
-    const labels = (c.tags ?? []).map(tag => [`t:${tag.id}`, `#${tag.name}`]);
-    const known = new Map([...people, ...labels]);
-    const picked = [...names.map(n => `c:${n}`), ...tags.map(t => `t:${t}`)];
-    const rest = [...people, ...labels].filter(([id]) => !picked.includes(id));
+    const people = new Map(filterPeople().map(p => [p.id, p]));
+    const labels = new Map((ctx().tags ?? []).map(tag => [tag.id, tag.name]));
+    const chip = (id, label, lead = '') => `<span class="lbed-key"><span>${lead}${label}</span><button type="button" class="lbed-key-x" data-filter-remove="${esc(id)}" aria-label="빼기">${icon('fa-xmark')}</button></span>`;
+    const person = name => {
+        const found = people.get(name);
+        if (!found) return chip(`c:${name}`, `${esc(name)} <small>없는 캐릭터</small>`);
+        return chip(`c:${name}`, `${esc(found.name)}${found.twin ? ` <small>${esc(name)}</small>` : ''}`, avatar(found.image));
+    };
     return `
         <div class="lbed-field" data-filter>
-            <span>캐릭터·태그 제한</span>
-            <div class="lbed-keys">${picked.map(id => `<span class="lbed-key"><span>${esc(known.get(id) ?? id.slice(2))}</span><button type="button" class="lbed-key-x" data-filter-remove="${esc(id)}" aria-label="빼기">${icon('fa-xmark')}</button></span>`).join('')}</div>
-            <select class="lbed-input" data-filter-add aria-label="캐릭터나 태그 추가"><option value="">추가…</option>${options(rest, null)}</select>
+            <span>캐릭터·태그 제한<button type="button" class="lbed-copy" data-filter-pick>${icon('fa-plus')}고르기</button></span>
+            <div class="lbed-keys">${names.map(person).join('')}${tags.map(t => chip(`t:${t}`, labels.has(t) ? `#${esc(labels.get(t))}` : '# <small>없는 태그</small>')).join('')}</div>
             <div class="lbed-check"><span>고른 대상만 빼고 사용</span>${toggle('data-filter-exclude', isExclude, '고른 대상만 빼고 사용')}</div>
+            <small>${esc(filterMeaning(names.map(n => people.get(n)?.name ?? n), tags.map(t => labels.get(t) ?? '없는 태그'), isExclude))}</small>
         </div>`;
 }
 
@@ -245,6 +266,13 @@ export function bindEditor(pane, { S, entry: current, onEdit }) {
         redraw();
     };
 
+    /** 'c:파일이름' 이나 't:태그id' 를 넣거나 뺀다 */
+    const flipFilter = key => setFilter(f => {
+        const list = key.startsWith('c:') ? 'names' : 'tags';
+        const id = key.slice(2);
+        f[list] = f[list].includes(id) ? f[list].filter(x => x !== id) : [...f[list], id];
+    });
+
     pane.addEventListener('input', event => {
         const el = event.target;
         if (el.dataset.keyInput) {
@@ -283,9 +311,6 @@ export function bindEditor(pane, { S, entry: current, onEdit }) {
             // 범위를 벗어나거나 비운 칸은 실제 저장된 값으로 되돌려 보여 준다
             const saved = current()?.[el.dataset.field];
             el.value = saved === true ? 1 : saved ?? '';
-        } else if ('filterAdd' in el.dataset && el.value) {
-            const id = el.value.slice(2);
-            setFilter(f => (el.value.startsWith('c:') ? f.names : f.tags).push(id));
         } else if ('filterExclude' in el.dataset) {
             setFilter(f => f.isExclude = el.checked);
         }
@@ -327,11 +352,9 @@ export function bindEditor(pane, { S, entry: current, onEdit }) {
             onEdit(entry, 'triggers', now.includes(trigger) ? now.filter(t => t !== trigger) : [...now, trigger]);
             redraw();
         } else if (filterRemove) {
-            setFilter(f => {
-                const id = filterRemove.slice(2);
-                if (filterRemove.startsWith('c:')) f.names = f.names.filter(n => n !== id);
-                else f.tags = f.tags.filter(t => t !== id);
-            });
+            flipFilter(filterRemove);
+        } else if ('filterPick' in button.dataset) {
+            filterSheet(() => current()?.characterFilter, flipFilter);
         }
     });
 }

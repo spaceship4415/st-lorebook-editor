@@ -22,6 +22,10 @@ export const options = (items, current) => items.map(([id, label]) =>
 export const menuItem = (id, name, label, { on, danger, note } = {}) =>
     `<button type="button" class="lbed-menu ${danger ? 'lbed-danger' : ''}" data-menu="${esc(id)}" ${on === undefined ? '' : `aria-pressed="${on}"`}>${icon(name)}<span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span>${on ? icon('fa-check') : ''}</button>`;
 
+export const avatar = file => file && file !== 'none'
+    ? `<img class="lbed-avatar" src="/thumbnail?type=avatar&amp;file=${encodeURIComponent(file)}" alt="" loading="lazy">`
+    : `<span class="lbed-avatar">${icon('fa-user')}</span>`;
+
 /** 찾는 말을 표시한다. 이스케이프는 조각마다 한다 */
 export function mark(text, query) {
     const source = String(text ?? '');
