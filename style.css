@@ -889,6 +889,49 @@ dialog.lbed[open] {
     margin: 10px 14px 0;
 }
 
+/* 위치별로 언제 쓰는지 */
+.lbed .lbed-guide {
+    margin: 0;
+    border: 1px solid var(--lbed-line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.lbed-guide > div {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 10px;
+    padding: 7px 10px;
+    font-size: 0.86em;
+    line-height: 1.4;
+}
+
+.lbed-guide > div + div {
+    border-top: 1px solid var(--lbed-line);
+}
+
+.lbed .lbed-guide :is(dt, dd) {
+    margin: 0;
+    font-weight: normal;
+}
+
+.lbed-guide dd {
+    color: var(--lbed-dim);
+}
+
+.lbed-guide [aria-current] {
+    background: var(--lbed-soft);
+    box-shadow: inset 2px 0 0 var(--lbed-accent);
+}
+
+.lbed .lbed-guide [aria-current] dt {
+    font-weight: 600;
+}
+
+.lbed-guide [aria-current] dd {
+    color: var(--lbed-fg);
+}
+
 /* 이름이 길어도 칸을 넘치지 않게 */
 [data-outlet-hint] {
     overflow-wrap: anywhere;

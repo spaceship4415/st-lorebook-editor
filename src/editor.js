@@ -108,6 +108,23 @@ function characterFilter(entry) {
         </div>`;
 }
 
+// [해당하는 위치 값들, 이름, 언제 쓰는지]
+const POSITION_GUIDE = [
+    [['0'], '캐릭터 앞', '세계관, 시대 배경, 종족처럼 바탕이 되는 설정'],
+    [['1'], '캐릭터 뒤', '다른 인물, 장소, 물건 정보. 고르기 어려우면 여기'],
+    [['5', '6'], '예시 대화 앞 / 뒤', '말투 예시를 더 넣을 때. 잘 안 써요'],
+    [['2', '3'], '작가 노트 앞 / 뒤', '작가 노트 옆에 붙이고 싶을 때. 노트가 빠지는 차례엔 같이 빠져요'],
+    [['4:0'], '깊이 지정 · 시스템', '지금 상태, 현재 장면의 규칙, AI가 자꾸 무시하는 설정'],
+    [['4:1', '4:2'], '깊이 지정 · 유저 / 캐릭터', '내가 한 말이나 캐릭터가 한 말처럼 넣을 때. 특별한 경우만'],
+    [['7'], '아웃렛', '프리셋의 원하는 자리에 넣을 때. 복사한 문구를 거기 붙여넣어야 나와요'],
+];
+
+const positionGuide = entry => `
+    <div class="lbed-field">
+        <span>언제 어떤 위치를 쓸까</span>
+        <dl class="lbed-guide">${POSITION_GUIDE.map(([ids, label, when]) => `<div ${ids.includes(positionValue(entry)) ? 'aria-current="true"' : ''}><dt>${label}</dt><dd>${when}</dd></div>`).join('')}</dl>
+    </div>`;
+
 const outletMacro = entry => entry.outletName?.trim() ? `{{outlet::${entry.outletName.trim()}}}` : '';
 const outletHint = entry => outletMacro(entry) ? `프리셋에 ${outletMacro(entry)} 를 넣은 자리에 나와요.` : '이름을 정하면 프리셋에 넣을 문구를 복사할 수 있어요.';
 
@@ -138,9 +155,10 @@ const VIEWS = {
 
     insert: (entry, data) => `
         ${field('위치', select('position', POSITIONS.map(([id, label]) => [id, label]), positionValue(entry), 'position'))}
-        ${entry.position === 4 ? field('깊이', number('depth', entry.depth ?? 4, { max: 10000, empty: 'keep' }), '0이 가장 최근') : ''}
+        ${entry.position === 4 ? field('깊이', number('depth', entry.depth ?? 4, { max: 10000, empty: 'keep' }), '작을수록 강함, 0이 맨 끝') : ''}
         ${entry.position === 7 ? outletBox(entry) + suggest('outletName', entriesOf(data).map(e => e.outletName)) : ''}
-        ${field('순서', number('order', entry.order ?? 100, { min: -999999, empty: 'keep' }), '클수록 우선')}`,
+        ${field('순서', number('order', entry.order ?? 100, { min: -999999, empty: 'keep' }), '클수록 우선')}
+        ${positionGuide(entry)}`,
 
     advanced: (entry, data) => `
         <h4>재귀</h4>
