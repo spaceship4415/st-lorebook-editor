@@ -1,8 +1,9 @@
 // 로어북 편집기: 휴대폰 한 손 조작을 기준으로 만든 로어북 고르기·편집 화면.
-// 데이터는 전부 ST 의 world-info.js 함수로 읽고 저장한다. 기본 로어북 화면은 그대로 둔다.
+// 데이터는 전부 ST 의 world-info.js 함수로 읽고 저장한다. 기본 로어북 화면은 고치지 않는다.
 
 import { openEditor } from './src/ui.js';
-import { removeSettings } from './src/settings.js';
+import { takeOverTab } from './src/drawer.js';
+import { loadSettings, removeSettings } from './src/settings.js';
 import { world_names } from '../../../world-info.js';
 
 function addWandButton() {
@@ -62,4 +63,6 @@ jQuery(() => {
     addWandButton();
     addPanelButton();
     registerSlashCommand();
+    takeOverTab(() => openEditor());
+    loadSettings();
 });

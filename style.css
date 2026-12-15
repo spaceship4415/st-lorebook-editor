@@ -978,7 +978,10 @@ dialog.lbed[open] {
         background: var(--lbed-soft);
     }
 
-    .lbed-edit [data-act="back"] {
+    /* 닫기는 늘 보이는 왼쪽 칸에만 둔다 */
+    .lbed-edit [data-act="back"],
+    .lbed-edit .lbed-head [data-act="close"],
+    .lbed[data-view="books"] .lbed-entries .lbed-head [data-act="close"] {
         display: none;
     }
 
@@ -1010,7 +1013,7 @@ dialog.lbed[open] {
     }
 
     .lbed-entries [data-act="back"],
-    .lbed-books [data-act="close"] {
+    .lbed[data-view] .lbed-head [data-act="close"] {
         display: none;
     }
 

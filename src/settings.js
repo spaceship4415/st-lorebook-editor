@@ -1,9 +1,9 @@
-// 확장 설정(고정, 최근 연 시각, 정렬). ST 의 settings.json 에는 아무것도 쓰지 않고
+// 확장 설정(고정, 최근 연 시각, 정렬, 탭에서 바로 열기). ST 의 settings.json 에는 아무것도 쓰지 않고
 // 사용자 폴더의 user/files/st-lorebook-editor.json 파일 하나에만 둔다. 확장을 지우면 이 파일도 지운다.
 
 const FILE = 'st-lorebook-editor.json';
 const PATH = `/user/files/${FILE}`;
-const DEFAULTS = { pins: [], recent: {}, bookSort: 'recent', entrySort: 'priority' };
+const DEFAULTS = { pins: [], recent: {}, bookSort: 'recent', entrySort: 'priority', openFromTab: true };
 
 let current = structuredClone(DEFAULTS);
 // 읽기에 실패했으면 false. 이때 저장하면 남아 있는 파일을 빈 값으로 덮어쓰게 된다

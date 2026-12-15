@@ -8,7 +8,8 @@ import {
 import { settings, saveSettings, loadSettings, flushSettings } from './settings.js';
 import { icon, checkbox, iconButton, toggle, chips, options, mark, snippet } from './view.js';
 import { renderEditor, bindEditor } from './editor.js';
-import { bookMenu, entryMenu, newBookSheet, moveSheet, removeBooks } from './sheets.js';
+import { closeDrawers } from './drawer.js';
+import { settingsSheet, bookMenu, entryMenu, newBookSheet, moveSheet, removeBooks } from './sheets.js';
 import { applyTheme } from './theme.js';
 import { createWorldInfoEntry, deleteWIOriginalDataValue, getFreeWorldEntryUid } from '../../../../world-info.js';
 import { fixToastrForDialogs } from '../../../../popup.js';
@@ -121,7 +122,7 @@ export function renderBooks({ keepScroll = true } = {}) {
 
     pane.querySelector('.lbed-head').innerHTML = picking
         ? `${iconButton('pick-end', 'fa-xmark', '선택 끝내기')}<h3>${picking.size}권 선택</h3><button type="button" class="lbed-link" data-act="pick-all">전체</button>`
-        : `<h3>로어북 <small>${bookNames().length}</small></h3>${iconButton('pick-start', 'fa-list-check', '여러 권 선택')}${iconButton('close', 'fa-xmark', '닫기')}`;
+        : `<h3>로어북 <small>${bookNames().length}</small></h3>${iconButton('pick-start', 'fa-list-check', '여러 권 선택')}${iconButton('settings', 'fa-gear', '설정')}${iconButton('close', 'fa-xmark', '닫기')}`;
 
     const deepBar = $q('.lbed-deep');
     deepBar.innerHTML = chips([['', '책 이름'], ['1', '엔트리까지']], S.deep ? '1' : '', 'deep');
@@ -253,7 +254,7 @@ export function renderEntries({ keepScroll = true } = {}) {
 
     pane.querySelector('.lbed-head').innerHTML = picking
         ? `${iconButton('pick-end', 'fa-xmark', '선택 끝내기')}<h3>${picking.size}개 선택</h3><button type="button" class="lbed-link" data-act="pick-all">전체</button>`
-        : `${iconButton('back', 'fa-arrow-left', '뒤로')}<h3>${esc(S.book)}</h3>${iconButton('pick-start', 'fa-list-check', '여러 개 선택')}${iconButton('book-menu', 'fa-ellipsis-vertical', '로어북 메뉴')}`;
+        : `${iconButton('back', 'fa-arrow-left', '뒤로')}<h3>${esc(S.book)}</h3>${iconButton('pick-start', 'fa-list-check', '여러 개 선택')}${iconButton('book-menu', 'fa-ellipsis-vertical', '로어북 메뉴')}${iconButton('close', 'fa-xmark', '닫기')}`;
 
     const tally = { all: all.length, off: all.filter(e => e.disable).length };
     for (const [id] of ENTRY_FILTERS.slice(1, 4)) tally[id] = all.filter(e => !e.disable && stateOf(e) === id).length;
@@ -287,7 +288,7 @@ export function drawEditor() {
     const entry = currentEntry();
     pane.toggleAttribute('data-empty', !entry);
     if (!entry) return;
-    pane.querySelector('.lbed-head').innerHTML = `${iconButton('back', 'fa-arrow-left', '뒤로')}<span class="lbed-mode"><i class="lbed-dot"></i></span><h3>${esc(titleOf(entry))}</h3>${toggle('data-act="edit-toggle"', !entry.disable, '켜기')}${iconButton('entry-menu', 'fa-ellipsis-vertical', '엔트리 메뉴')}`;
+    pane.querySelector('.lbed-head').innerHTML = `${iconButton('back', 'fa-arrow-left', '뒤로')}<span class="lbed-mode"><i class="lbed-dot"></i></span><h3>${esc(titleOf(entry))}</h3>${toggle('data-act="edit-toggle"', !entry.disable, '켜기')}${iconButton('entry-menu', 'fa-ellipsis-vertical', '엔트리 메뉴')}${iconButton('close', 'fa-xmark', '닫기')}`;
     drawMode(entry);
     renderEditor(pane, S, entry);
     drawPlace();
@@ -504,6 +505,7 @@ export const nextIndex = data => entriesOf(data).reduce((max, e) => Math.max(max
 
 const ACTIONS = {
     close: () => closeEditor(),
+    settings: () => settingsSheet(),
     back: () => goBack(),
     'sheet-close': () => closeSheet(),
     'book-filter': el => {
@@ -769,6 +771,7 @@ export async function openEditor(name) {
     bindEvents();
     setView('books');
     root.showModal();
+    closeDrawers();
     fixToastrForDialogs();
     document.addEventListener('visibilitychange', onHide);
     const { eventSource, eventTypes } = ctx();
@@ -782,8 +785,9 @@ export async function openEditor(name) {
     else if (name) toastr.warning(`'${esc(name)}' 로어북이 없어요.`);
 }
 
-async function closeEditor() {
-    if (!root || closing) return;
+/** 닫았으면 true. 저장 못 한 내용 때문에 계속 편집하기로 했으면 false */
+export async function closeEditor() {
+    if (!root || closing) return false;
     closing = true;
     await saver.flush();
     if (saver.dirty) {
@@ -791,7 +795,7 @@ async function closeEditor() {
         if (!leave) {
             closing = false;
             if (!root.open) root.showModal();
-            return;
+            return false;
         }
         saver.discard();
     }
@@ -812,4 +816,5 @@ async function closeEditor() {
     dialog.remove();
     saver.syncNative();
     closing = false;
+    return true;
 }

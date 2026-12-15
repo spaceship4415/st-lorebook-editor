@@ -5,13 +5,31 @@ import {
     currentCharacter, characterLink, setCharacterExtra, checkNewName, createBook, importBook, duplicateBook,
     renameBook, deleteBook, exportBooks, titleOf,
 } from './data.js';
-import { settings } from './settings.js';
+import { settings, saveSettings } from './settings.js';
+import { openNative } from './drawer.js';
 import { icon, menuItem } from './view.js';
 import {
     S, $q, root, saver, changed, openSheet, closeSheet, openBook, closeBook, openEntry, leaveEntry,
-    renderBooks, renderEntries, removeEntries, entryNode, nextIndex,
+    renderBooks, renderEntries, removeEntries, entryNode, nextIndex, closeEditor,
 } from './ui.js';
 import { duplicateWorldInfoEntry, deleteWIOriginalDataValue, getFreeWorldEntryUid, loadWorldInfo, saveWorldInfo } from '../../../../world-info.js';
+
+// ---------- 설정 ----------
+
+export function settingsSheet() {
+    const { openFromTab } = settings();
+    openSheet('설정', `
+        ${menuItem('tab', 'fa-book-atlas', '로어북 탭에서 바로 열기', { on: !!openFromTab, note: openFromTab ? '켜짐 · 위쪽 로어북 탭을 누르면 편집기가 열려요' : '꺼짐 · 위쪽 로어북 탭을 누르면 기본 화면이 열려요' })}
+        ${menuItem('native', 'fa-sliders', '기본 로어북 화면 열기', { note: '스캔 깊이, 토큰 예산 같은 전역 설정' })}`, async id => {
+        if (id === 'native') {
+            if (await closeEditor()) openNative();
+            return;
+        }
+        settings().openFromTab = !openFromTab;
+        saveSettings();
+        settingsSheet();
+    });
+}
 
 // ---------- 로어북 메뉴 ----------
 
